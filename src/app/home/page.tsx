@@ -2,7 +2,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import AudioControls from "../component/audioCtrl";
 
 export default function Home() {
   const router = useRouter();
@@ -120,7 +119,13 @@ export default function Home() {
   return (
     <div className="min-h-screen p-6 bg-blur-100 border-1-gray-400">
       <div className="fixed top-4 right-4 z-50 flex items-center gap-3 bg-white/30 backdrop-blur-xs rounded px-3 py-2 shadow">
-        <button
+       <button
+                onClick={() => router.push("/msc") }
+                className="px-10 bg-green-700 text-white py-2 rounded-md"
+              >
+                play music
+              </button>
+               <button
           onClick={() => {
             localStorage.removeItem("userName");
             localStorage.removeItem("userID");

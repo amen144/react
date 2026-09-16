@@ -36,7 +36,11 @@ export default function AddNote() {
     setLoading(true);
 
     try {
-      await axios.post("/api/notes", { title, content, userID });
+      await axios.post(
+        "/api/notes",
+        JSON.stringify({ title, content, userID }),
+        { headers: { "Content-Type": "application/json" } }
+      );
       alert("Note added successfully!");
       router.push("/../home"); // Redirect to homepage or notes list
     } catch (error) {

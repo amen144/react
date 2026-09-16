@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Play, Pause, Volume2, Music2 } from "lucide-react";
-
+import { useRouter } from "next/navigation";
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 interface Song {
@@ -48,6 +48,7 @@ function CoverThumb({ song, size }: { song: Song | null; size: number }) {
 }
 
 export default function MusicLibrary() {
+  const router = useRouter();
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentSong, setCurrentSong] = useState<Song | null>(null);
@@ -144,6 +145,12 @@ export default function MusicLibrary() {
   return (
     <div className="min-h-screen bg-black text-white flex flex-col">
       {/* Header */}
+      <button
+                onClick={() => router.push("/home") }
+                className="p-center w-50 bg-green-700 text-white py-2 rounded-md"
+              >
+                go home
+              </button>
       <div className="px-8 pt-8 pb-4">
         <h1 className="text-3xl font-bold tracking-tight">Your Library</h1>
         <p className="text-neutral-400 text-sm mt-1">

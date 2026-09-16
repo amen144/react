@@ -17,9 +17,86 @@ const geistMono = Geist_Mono({
 
 
 export const metadata: Metadata = {
-  title: "My Notes",
-  description: "acces your notes everywhere",
 
+  title: "My Notes — Secure Online Note-Taking App",
+
+  description:
+    "My Notes is a secure online note-taking app that lets you create, organize, save, and access your notes anywhere. Share notes with friends, find users by username or email, and protect your account with two-factor authentication.",
+
+  keywords: [
+    "My Notes",
+    "notes",
+    "notes app",
+    "note app",
+    "note-taking app",
+    "note taking",
+    "online notes",
+    "online note-taking",
+    "create notes",
+    "create notes online",
+    "write notes online",
+    "digital notes",
+    "digital notebook",
+    "online notebook",
+    "personal notes",
+    "secure notes",
+    "private notes",
+    "cloud notes",
+    "access notes anywhere",
+    "notes anywhere",
+    "save notes online",
+    "organize notes",
+    "share notes",
+    "share notes online",
+    "shared notes",
+    "notes with friends",
+    "collaborative notes",
+    "secure note-taking app",
+    "two-factor authentication",
+    "2FA notes app",
+    "secure online notes",
+    "music player",
+  ],
+
+  authors: [
+    {
+      name: "AmenJB",
+    },
+  ],
+
+  creator: "AmenJB",
+
+  applicationName: "My Notes",
+
+  category: "Productivity",
+
+  classification: "Online Note-Taking Application",
+
+  robots: {
+    index: true,
+    follow: true,
+    nocache: false,
+  },
+
+  openGraph: {
+    type: "website",
+    title: "My Notes — Secure Online Note-Taking App",
+    description:
+      "Create, organize, save, and access your notes anywhere. Share notes with friends and keep your account protected with two-factor authentication.",
+    siteName: "My Notes",
+    locale: "en_US",
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "My Notes — Secure Online Note-Taking App",
+    description:
+      "Create and access your notes anywhere, share them with friends, and keep your account secure with two-factor authentication.",
+  },
+
+ /* alternates: {
+    canonical: "https://YOUR-DOMAIN.com/",
+  },*/
 };
 
 export default function RootLayout({

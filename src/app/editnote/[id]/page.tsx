@@ -66,7 +66,11 @@ export default function EditNote() {
     setSaving(true);
     setError(null);
     try {
-      await axios.put(`/api/notes/${noteId}`, { title, content });
+      await axios.put(
+        `/api/notes/${noteId}`,
+        JSON.stringify({ title, content }),
+        { headers: { "Content-Type": "application/json" } }
+      );
       router.push("/home");
     } catch (err) {
       console.error(err);
