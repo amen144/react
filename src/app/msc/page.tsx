@@ -166,12 +166,12 @@ export default function MusicLibrary() {
     <div className="min-h-screen bg-black text-white flex flex-col">
       {/* Header */}
       <button
-                onClick={() => router.push("/home") }
-                className="p-center w-50 bg-green-700 text-white py-2 rounded-md"
-              >
-                go home
-              </button>
-      <div className="px-8 pt-8 pb-4">
+        onClick={() => router.push("/home")}
+        className="mx-4 mt-4 self-start rounded-md bg-green-700 px-4 py-2 text-white sm:mx-8"
+      >
+        Go home
+      </button>
+      <div className="px-4 pt-6 pb-4 sm:px-8 sm:pt-8">
         <h1 className="text-3xl font-bold tracking-tight">Your Library</h1>
         <p className="text-neutral-400 text-sm mt-1">
           {songs.length} {songs.length === 1 ? "song" : "songs"}
@@ -179,7 +179,7 @@ export default function MusicLibrary() {
       </div>
 
       {/* Track list */}
-      <div className="flex-1 overflow-y-auto px-8 pb-32">
+      <div className={`flex-1 overflow-y-auto px-4 sm:px-8 ${currentSong ? "pb-40 sm:pb-32" : "pb-8"}`}>
         {loading ? (
           <p className="text-neutral-400">Loading...</p>
         ) : loadError ? (
@@ -192,7 +192,7 @@ export default function MusicLibrary() {
               <tr className="text-neutral-400 text-xs uppercase border-b border-neutral-800">
                 <th className="py-2 w-10 font-normal">#</th>
                 <th className="py-2 font-normal">Title</th>
-                <th className="py-2 font-normal text-right pr-4">Added</th>
+                <th className="hidden py-2 pr-4 text-right font-normal sm:table-cell">Added</th>
               </tr>
             </thead>
             <tbody>
@@ -245,7 +245,7 @@ export default function MusicLibrary() {
                         </span>
                       </div>
                     </td>
-                    <td className="py-3 pr-4 text-right text-neutral-400 text-sm">
+                    <td className="hidden py-3 pr-4 text-right text-sm text-neutral-400 sm:table-cell">
                       {new Date(song.createdAt).toLocaleDateString()}
                     </td>
                   </tr>
@@ -264,11 +264,11 @@ export default function MusicLibrary() {
 
       {/* Bottom player bar */}
       {currentSong && (
-        <div className="fixed bottom-0 left-0 right-0 h-20 bg-neutral-900 border-t border-neutral-800 px-4 flex items-center justify-between">
+        <div className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-2 border-t border-neutral-800 bg-neutral-900 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:h-20 sm:flex-row sm:items-center sm:justify-between sm:gap-0 sm:px-4 sm:py-0 sm:pb-0">
           {/* Now playing info */}
-          <div className="flex items-center gap-3 w-1/4 min-w-0">
+          <div className="flex min-w-0 items-center gap-3 sm:w-1/4">
             {/* CHANGED: was a generic icon box, now shows the real cover */}
-            <CoverThumb song={currentSong} size={48} />
+            <CoverThumb song={currentSong} size={40} />
             <div className="min-w-0">
               <p className="text-sm truncate">{prettifyName(currentSong.filename)}</p>
               <p className="text-xs text-neutral-400 truncate">MP3</p>
@@ -276,7 +276,7 @@ export default function MusicLibrary() {
           </div>
 
           {/* Playback controls */}
-          <div className="flex flex-col items-center gap-1 w-1/2 max-w-xl">
+          <div className="flex w-full max-w-xl flex-col items-center gap-1 sm:w-1/2">
             <div className="flex items-center gap-4">
               <button
                 onClick={handlePrev}
@@ -300,7 +300,7 @@ export default function MusicLibrary() {
                 ⏭
               </button>
             </div>
-            <div className="flex items-center gap-2 w-full">
+            <div className="flex w-full items-center gap-2">
               <span className="text-xs text-neutral-400 w-9 text-right">
                 {formatTime(progress)}
               </span>
@@ -319,7 +319,7 @@ export default function MusicLibrary() {
           </div>
 
           {/* Volume */}
-          <div className="flex items-center gap-2 w-1/4 justify-end">
+          <div className="hidden items-center justify-end gap-2 sm:flex sm:w-1/4">
             <Volume2 size={16} className="text-neutral-400" />
             <input
               type="range"
