@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export async function GET(request: Request) {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!apiUrl) {
     return NextResponse.json(
@@ -10,7 +10,12 @@ export async function GET() {
   }
 
   try {
+    const headers = new Headers();
+    const authorization = request.headers.get("authorization");
+    if (authorization) headers.set("authorization", authorization);
+
     const response = await fetch(`${apiUrl.replace(/\/$/, "")}/api/audio`, {
+      headers,
       cache: "no-store",
     });
     const data: unknown = await response.json();
