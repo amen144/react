@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Pause, Volume2, Music2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 interface Song {
   id: number;
@@ -36,7 +35,7 @@ function CoverThumb({ song, size }: { song: Song | null; size: number }) {
       {hasCover ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={`${API_BASE}/api/audio/${song!.id}/cover`}
+          src={`/api/audio/${song!.id}/cover`}
           alt=""
           className="w-full h-full object-cover"
         />
@@ -51,6 +50,7 @@ export default function MusicLibrary() {
   const router = useRouter();
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [currentSong, setCurrentSong] = useState<Song | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -60,13 +60,33 @@ export default function MusicLibrary() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/audio`)
-      .then((res) => res.json())
-      .then((data: Song[]) => {
-        setSongs(data);
-        setLoading(false);
+    fetch("/api/audio")
+      .then(async (res) => {
+        const data: unknown = await res.json();
+        if (!res.ok) {
+          const message =
+            typeof data === "object" &&
+            data !== null &&
+            "error" in data &&
+            typeof data.error === "string"
+              ? data.error
+              : "Failed to load songs";
+          throw new Error(message);
+        }
+        if (!Array.isArray(data)) {
+          throw new Error("Invalid response from audio service");
+        }
+        return data as Song[];
       })
-      .catch(() => setLoading(false));
+      .then((data) => {
+        setSongs(data);
+      })
+      .catch((error: unknown) => {
+        setLoadError(
+          error instanceof Error ? error.message : "Failed to load songs"
+        );
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -162,6 +182,8 @@ export default function MusicLibrary() {
       <div className="flex-1 overflow-y-auto px-8 pb-32">
         {loading ? (
           <p className="text-neutral-400">Loading...</p>
+        ) : loadError ? (
+          <p className="text-red-400">{loadError}</p>
         ) : songs.length === 0 ? (
           <p className="text-neutral-400">No songs found.</p>
         ) : (
@@ -235,7 +257,10 @@ export default function MusicLibrary() {
       </div>
 
       {/* Hidden native audio element - we drive it via custom controls */}
-      <audio ref={audioRef} src={currentSong ? `${API_BASE}/api/audio/${currentSong.id}` : undefined} />
+      <audio
+        ref={audioRef}
+        src={currentSong ? `/api/audio/${currentSong.id}` : undefined}
+      />
 
       {/* Bottom player bar */}
       {currentSong && (
