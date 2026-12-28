@@ -163,7 +163,8 @@ export default function MusicLibrary() {
   }
 
   return (
-    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-black text-white flex flex-col">
+    <div className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-black text-white">
+      <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       {/* Header */}
       <button
         onClick={() => router.push("/home")}
@@ -179,7 +180,7 @@ export default function MusicLibrary() {
       </div>
 
       {/* Track list */}
-      <div className={`mx-auto w-full min-w-0 max-w-5xl flex-1 overflow-y-auto px-4 sm:px-8 ${currentSong ? "pb-40 sm:pb-32" : "pb-8"}`}>
+      <div className={`mx-auto w-full min-w-0 max-w-5xl px-4 sm:px-8 ${currentSong ? "pb-40 sm:pb-32" : "pb-8"}`}>
         {loading ? (
           <p className="text-neutral-400">Loading...</p>
         ) : loadError ? (
@@ -255,6 +256,7 @@ export default function MusicLibrary() {
           </table>
         )}
       </div>
+      </main>
 
       {/* Hidden native audio element - we drive it via custom controls */}
       <audio
