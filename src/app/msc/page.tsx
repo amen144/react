@@ -62,7 +62,7 @@ export default function MusicLibrary() {
     >
       Go home
     </button>
-    <button
+    <button 
       onClick={() => router.push("/msc/import")}
       className="rounded-md bg-green-700 px-4 py-2 text-white"
     >
