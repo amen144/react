@@ -3,6 +3,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { MusicPlayerProvider } from "./music-player";
 
 
 const geistSans = Geist({
@@ -115,12 +116,12 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-    
-        <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 p-8 bg-[url('/fjord.jpg')] bg-cover bg-center">
-        {children}
-        </div>
-
-        <footer><p></p> <p className="center">contact support on <a href="mailto:amenjaballi08@gmail.com">amenjaballi08@gmail.com  </a>  or on <a href="contact:50175966">50175966</a></p></footer>
+        <MusicPlayerProvider>
+          <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 p-8 bg-[url('/fjord.jpg')] bg-cover bg-center">
+            {children}
+          </div>
+          <footer><p></p> <p className="center">contact support on <a href="mailto:amenjaballi08@gmail.com">amenjaballi08@gmail.com  </a>  or on <a href="contact:50175966">50175966</a></p></footer>
+        </MusicPlayerProvider>
       </body>
     </html>
   );
