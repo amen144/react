@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 const MAX_FILES = 20;
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const CHUNK_SIZE = 2 * 1024 * 1024;
 const genres = [
   "Pop",
   "Rock",
@@ -38,6 +39,7 @@ const languages = [
 ];
 
 interface ScannedTrack {
+  uploadId: string;
   filename: string;
   hash: string;
   exists: boolean;
@@ -62,6 +64,8 @@ function isScannedTrack(
   return (
     typeof value === "object" &&
     value !== null &&
+    "uploadId" in value &&
+    typeof value.uploadId === "string" &&
     "filename" in value &&
     typeof value.filename === "string" &&
     "hash" in value &&
@@ -121,28 +125,24 @@ export default function ImportMusicPage() {
     setAuthorized(true);
   }, [router]);
 
-  async function sendFiles(
-    action: "scan" | "import",
-    selectedFiles: File[],
-    extra?: { genres: string[]; languages: string[] }
+  async function sendImportRequest(
+    action: "chunk" | "cancel" | "scan-complete" | "import-complete",
+    body: FormData | string
   ): Promise<unknown> {
     const token = localStorage.getItem("token");
     if (!token) {
       router.replace("/");
       throw new Error("Please sign in before adding music.");
     }
-    const body = new FormData();
-    selectedFiles.forEach((file) => body.append("files", file));
-    if (extra) {
-      body.append("genres", JSON.stringify(extra.genres));
-      body.append("languages", JSON.stringify(extra.languages));
+    const headers = new Headers({ Authorization: `Bearer ${token}` });
+    if (typeof body === "string") {
+      headers.set("Content-Type", "application/json");
     }
-
     let response: Response;
     try {
       response = await fetch(`/api/audio/import/${action}`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers,
         body,
       });
     } catch (error) {
@@ -156,7 +156,7 @@ export default function ImportMusicPage() {
     if (!responseText) {
       if (response.status === 413) {
         throw new Error(
-          "The upload exceeds the server's request limit. Choose an audio file under 50 MB."
+          "The hosting service rejected an upload chunk (HTTP 413). Its request limit may be below 2 MB."
         );
       }
       throw new Error(
@@ -176,6 +176,32 @@ export default function ImportMusicPage() {
     return data;
   }
 
+  async function uploadFileInChunks(
+    file: File,
+    fileIndex: number,
+    uploadId: string
+  ): Promise<void> {
+    const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+    for (let index = 0; index < totalChunks; index++) {
+      const start = index * CHUNK_SIZE;
+      const chunkBody = new FormData();
+      chunkBody.append(
+        "chunk",
+        file.slice(start, Math.min(start + CHUNK_SIZE, file.size), file.type),
+        file.name
+      );
+      chunkBody.append("uploadId", uploadId);
+      chunkBody.append("filename", file.name);
+      chunkBody.append("index", String(index));
+      chunkBody.append("totalChunks", String(totalChunks));
+      setNotice({
+        text: `Uploading file ${fileIndex + 1} of ${files.length}, chunk ${index + 1} of ${totalChunks}...`,
+        error: false,
+      });
+      await sendImportRequest("chunk", chunkBody);
+    }
+  }
+
   async function handleScan() {
     if (!files.length) {
       setNotice({ text: "Choose one or more audio files first.", error: true });
@@ -184,8 +210,17 @@ export default function ImportMusicPage() {
     setScanning(true);
     setImportComplete(false);
     setNotice(null);
+    const uploadIds: string[] = [];
     try {
-      const data = await sendFiles("scan", files);
+      for (const [index, file] of files.entries()) {
+        const uploadId = crypto.randomUUID();
+        uploadIds.push(uploadId);
+        await uploadFileInChunks(file, index, uploadId);
+      }
+      const data = await sendImportRequest(
+        "scan-complete",
+        JSON.stringify({ uploadIds })
+      );
       if (
         typeof data !== "object" ||
         data === null ||
@@ -207,10 +242,18 @@ export default function ImportMusicPage() {
         }))
       );
       setNotice({
-        text: "Choose a genre and language for each track, then add them to your playlist.",
+        text: "Scan complete. Choose a genre and language for each track, then add them to your playlist.",
         error: false,
       });
     } catch (error) {
+      if (uploadIds.length > 0) {
+        void sendImportRequest(
+          "cancel",
+          JSON.stringify({ uploadIds })
+        ).catch((cancelError: unknown) => {
+          console.error("Failed to cancel incomplete audio uploads:", cancelError);
+        });
+      }
       setTracks([]);
       setNotice({
         text: error instanceof Error ? error.message : "Unable to scan files.",
@@ -237,10 +280,16 @@ export default function ImportMusicPage() {
     setImportComplete(false);
     setNotice(null);
     try {
-      const data = await sendFiles("import", files, {
-        genres: tracks.map((track) => track.genre),
-        languages: tracks.map((track) => track.language),
-      });
+      const data = await sendImportRequest(
+        "import-complete",
+        JSON.stringify({
+          tracks: tracks.map(({ uploadId, genre, language }) => ({
+            uploadId,
+            genre,
+            language,
+          })),
+        })
+      );
       if (
         typeof data !== "object" ||
         data === null ||
@@ -308,13 +357,28 @@ export default function ImportMusicPage() {
         text: "Each audio file must be 50 MB or smaller.",
         error: true,
       });
+    } else if (nextFiles.some((file) => file.size === 0)) {
+      setNotice({
+        text: "Audio files cannot be empty.",
+        error: true,
+      });
+    }
+
+    const stagedUploadIds = tracks.map((track) => track.uploadId);
+    if (stagedUploadIds.length > 0) {
+      void sendImportRequest(
+        "cancel",
+        JSON.stringify({ uploadIds: stagedUploadIds })
+      ).catch((error: unknown) => {
+        console.error("Failed to cancel staged audio uploads:", error);
+      });
     }
   }
 
   const validFiles =
     files.length > 0 &&
     files.length <= MAX_FILES &&
-    files.every((file) => file.size <= MAX_FILE_SIZE);
+    files.every((file) => file.size > 0 && file.size <= MAX_FILE_SIZE);
   const addableCount = tracks.filter(
     (track) =>
       !track.alreadyInPlaylist &&

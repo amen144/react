@@ -2,12 +2,21 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
+const importActions = new Set([
+  "scan",
+  "import",
+  "chunk",
+  "cancel",
+  "scan-complete",
+  "import-complete",
+]);
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ action: string }> }
 ) {
   const { action } = await params;
-  if (action !== "scan" && action !== "import") {
+  if (!importActions.has(action)) {
     return NextResponse.json(
       { error: "Unknown audio import action" },
       { status: 404 }
