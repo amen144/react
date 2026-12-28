@@ -131,25 +131,6 @@ export default function ImportMusicPage() {
       router.replace("/");
       throw new Error("Please sign in before adding music.");
     }
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-    if (!apiUrl) {
-      throw new Error("Audio service URL is not configured.");
-    }
-    let serviceUrl: URL;
-    try {
-      serviceUrl = new URL(apiUrl);
-    } catch {
-      throw new Error("Audio service URL is invalid.");
-    }
-    if (
-      window.location.protocol === "https:" &&
-      serviceUrl.protocol !== "https:"
-    ) {
-      throw new Error(
-        "Audio uploads require a publicly reachable HTTPS API when this site uses HTTPS."
-      );
-    }
-
     const body = new FormData();
     selectedFiles.forEach((file) => body.append("files", file));
     if (extra) {
@@ -159,18 +140,15 @@ export default function ImportMusicPage() {
 
     let response: Response;
     try {
-      response = await fetch(
-        `${serviceUrl.toString().replace(/\/$/, "")}/api/audio/import/${action}`,
-        {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body,
-        }
-      );
+      response = await fetch(`/api/audio/import/${action}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body,
+      });
     } catch (error) {
       console.error("Audio upload request failed:", error);
       throw new Error(
-        "Unable to reach the audio API. Check its HTTPS certificate, network access, and CORS settings."
+        "Unable to reach the audio service through the API bridge."
       );
     }
     const responseText = await response.text();
