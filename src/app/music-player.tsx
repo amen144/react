@@ -23,6 +23,7 @@ interface MusicPlayerContextValue {
   isPlaying: boolean;
   setPlaylist: (songs: Song[]) => void;
   playSong: (song: Song) => void;
+  stopPlayback: () => void;
 }
 
 const MusicPlayerContext = createContext<MusicPlayerContextValue | null>(null);
@@ -68,12 +69,21 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const playRequestRef = useRef(0);
 
-  useEffect(() => {
-    const stopPlayback = () => {
-      audioRef.current?.pause();
-      setIsPlaying(false);
-    };
+  function stopPlayback() {
+    playRequestRef.current += 1;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    setCurrentSong(null);
+    setIsPlaying(false);
+    setProgress(0);
+    setDuration(0);
+  }
 
+  useEffect(() => {
     window.addEventListener("pagehide", stopPlayback);
     return () => window.removeEventListener("pagehide", stopPlayback);
   }, []);
@@ -157,7 +167,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   return (
     <MusicPlayerContext.Provider
-      value={{ currentSong, isPlaying, setPlaylist: setSongs, playSong }}
+      value={{ currentSong, isPlaying, setPlaylist: setSongs, playSong, stopPlayback }}
     >
       {children}
       <audio

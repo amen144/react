@@ -2,9 +2,11 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
+import { useMusicPlayer } from "../music-player";
 
 export default function Home() {
   const router = useRouter();
+  const { stopPlayback } = useMusicPlayer();
 
   const [name, setName] = useState("");
   const [notes, setNotes] = useState<any[]>([]);
@@ -127,6 +129,7 @@ export default function Home() {
               </button>
                <button
           onClick={() => {
+            stopPlayback();
             localStorage.removeItem("userName");
             localStorage.removeItem("userID");
             localStorage.removeItem("token");
