@@ -163,7 +163,7 @@ export default function MusicLibrary() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white flex flex-col">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-black text-white flex flex-col">
       {/* Header */}
       <button
         onClick={() => router.push("/home")}
@@ -179,7 +179,7 @@ export default function MusicLibrary() {
       </div>
 
       {/* Track list */}
-      <div className={`flex-1 overflow-y-auto px-4 sm:px-8 ${currentSong ? "pb-40 sm:pb-32" : "pb-8"}`}>
+      <div className={`mx-auto w-full min-w-0 max-w-5xl flex-1 overflow-y-auto px-4 sm:px-8 ${currentSong ? "pb-40 sm:pb-32" : "pb-8"}`}>
         {loading ? (
           <p className="text-neutral-400">Loading...</p>
         ) : loadError ? (
@@ -187,7 +187,7 @@ export default function MusicLibrary() {
         ) : songs.length === 0 ? (
           <p className="text-neutral-400">No songs found.</p>
         ) : (
-          <table className="w-full text-left border-collapse">
+          <table className="w-full table-fixed border-collapse text-left">
             <thead>
               <tr className="text-neutral-400 text-xs uppercase border-b border-neutral-800">
                 <th className="py-2 w-10 font-normal">#</th>
@@ -232,12 +232,12 @@ export default function MusicLibrary() {
                         </span>
                       </div>
                     </td>
-                    <td className="py-3 pr-4">
-                      <div className="flex items-center gap-3">
+                    <td className="min-w-0 py-3 pr-4">
+                      <div className="flex min-w-0 items-center gap-3">
                         {/* CHANGED: was a generic icon box, now shows the real cover */}
                         <CoverThumb song={song} size={40} />
                         <span
-                          className={`text-sm truncate ${
+                          className={`block min-w-0 truncate text-sm ${
                             isActive ? "text-green-500" : "text-white"
                           }`}
                         >
