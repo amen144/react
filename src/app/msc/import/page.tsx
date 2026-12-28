@@ -144,7 +144,20 @@ export default function ImportMusicPage() {
       headers: { Authorization: `Bearer ${token}` },
       body,
     });
-    const data: unknown = await response.json();
+    const responseText = await response.text();
+    let data: unknown;
+    if (!responseText) {
+      throw new Error(
+        `Audio service returned an empty response (HTTP ${response.status}). Check the upload size and API server logs.`
+      );
+    }
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      throw new Error(
+        `Audio service returned an invalid response (HTTP ${response.status}). The upload may exceed the hosting platform's request limit.`
+      );
+    }
     if (!response.ok) {
       throw new Error(getErrorMessage(data, "The request failed."));
     }
