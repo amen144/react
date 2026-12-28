@@ -131,6 +131,10 @@ export default function ImportMusicPage() {
       router.replace("/");
       throw new Error("Please sign in before adding music.");
     }
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    if (!apiUrl) {
+      throw new Error("Audio service URL is not configured.");
+    }
 
     const body = new FormData();
     selectedFiles.forEach((file) => body.append("files", file));
@@ -139,14 +143,22 @@ export default function ImportMusicPage() {
       body.append("languages", JSON.stringify(extra.languages));
     }
 
-    const response = await fetch(`/api/audio/import/${action}`, {
+    const response = await fetch(
+      `${apiUrl.replace(/\/$/, "")}/api/audio/import/${action}`,
+      {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body,
-    });
+      }
+    );
     const responseText = await response.text();
     let data: unknown;
     if (!responseText) {
+      if (response.status === 413) {
+        throw new Error(
+          "The upload exceeds the server's request limit. Choose an audio file under 50 MB."
+        );
+      }
       throw new Error(
         `Audio service returned an empty response (HTTP ${response.status}). Check the upload size and API server logs.`
       );
