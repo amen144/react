@@ -11,7 +11,8 @@ const AUDIO_RESPONSE_HEADERS = [
 
 export async function proxyAudioRequest(
   path: string,
-  request: Request
+  request: Request,
+  method: "GET" | "DELETE" = "GET"
 ): Promise<Response> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!apiUrl) {
@@ -25,15 +26,22 @@ export async function proxyAudioRequest(
     const requestHeaders = new Headers();
     const range = request.headers.get("range");
     if (range) requestHeaders.set("Range", range);
+    const authorization = request.headers.get("authorization");
+    if (method === "DELETE" && authorization) {
+      requestHeaders.set("Authorization", authorization);
+    }
 
     const response = await fetch(
       `${apiUrl.replace(/\/$/, "")}/api/audio/${path}`,
-      { headers: requestHeaders, cache: "no-store" }
+      { method, headers: requestHeaders, cache: "no-store" }
     );
     const responseHeaders = new Headers();
     for (const name of AUDIO_RESPONSE_HEADERS) {
       const value = response.headers.get(name);
       if (value) responseHeaders.set(name, value);
+    }
+    if (method === "DELETE" && !responseHeaders.has("content-type")) {
+      responseHeaders.set("Content-Type", "application/json");
     }
 
     return new Response(response.body, {

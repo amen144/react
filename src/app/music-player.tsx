@@ -15,6 +15,9 @@ export interface Song {
   filename: string;
   mimeType: string;
   createdAt: string;
+  addedAt: string;
+  genre: string;
+  language: string;
   coverMime: string | null;
 }
 
