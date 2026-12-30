@@ -140,15 +140,16 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     inset 0 0 28px rgba(255, 255, 255, 0.1),
     0 18px 42px rgba(10, 20, 40, 0.24);
-  animation: liquid-glass-edge 4s ease-in-out infinite;
+  animation: liquid-glass-edge 4s ease-in-out 0.7s infinite;
 }
 
 .liquid-glass-note:not([data-dragging="true"]):hover::before {
   opacity: 1;
+  animation: liquid-glass-flow 8s ease-in-out 0.7s infinite alternate;
 }
 
 .liquid-glass-note:not([data-dragging="true"]):hover::after {
-  animation-duration: 4s;
+  animation: liquid-glass-sheen 4s ease-in-out 0.7s infinite;
 }
 
 .liquid-glass-note[data-dragging="true"] {
