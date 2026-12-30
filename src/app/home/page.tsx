@@ -81,7 +81,7 @@ export default function Home() {
           },
           { transform: "translate(0, 0) scale(1)" },
         ],
-        { duration: 600, easing: "cubic-bezier(0.42, 0, 0.58, 1)" }
+        { duration: 500, easing: "cubic-bezier(0.42, 0, 0.58, 1)" }
       );
     });
   }, [notes]);
@@ -489,7 +489,7 @@ export default function Home() {
                   {draggingNoteId === note.id && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-green-200/80 bg-white/10 backdrop-blur-xl backdrop-saturate-150 animate-pulse motion-reduce:animate-none"
+                      className="liquid-glass-placeholder pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-green-200/80 bg-white/10 backdrop-blur-xl backdrop-saturate-150"
                     />
                   )}
                 </div>
