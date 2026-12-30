@@ -301,11 +301,26 @@ export default function Home() {
                   onDragStart={(event) => {
                     const card = event.currentTarget;
                     const bounds = card.getBoundingClientRect();
+                    const preview = card.cloneNode(true) as HTMLDivElement;
+                    preview.setAttribute("aria-hidden", "true");
+                    Object.assign(preview.style, {
+                      position: "fixed",
+                      left: `${bounds.left}px`,
+                      top: `${bounds.top}px`,
+                      width: `${bounds.width}px`,
+                      height: `${bounds.height}px`,
+                      margin: "0",
+                      pointerEvents: "none",
+                      zIndex: "9999",
+                      transform: "none",
+                    });
+                    document.body.appendChild(preview);
                     event.dataTransfer.setDragImage(
-                      card,
+                      preview,
                       event.clientX - bounds.left,
                       event.clientY - bounds.top
                     );
+                    requestAnimationFrame(() => preview.remove());
                     setDraggingNoteId(note.id);
                     event.dataTransfer.setData("text/plain", String(note.id));
                     event.dataTransfer.effectAllowed = "move";
@@ -341,9 +356,7 @@ export default function Home() {
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border-2 border-dashed border-green-300 bg-green-400/10 text-sm text-green-100 animate-pulse motion-reduce:animate-none"
-                    >
-                      Drop position
-                    </div>
+                    />
                   )}
                 </div>
               ))}
