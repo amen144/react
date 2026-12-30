@@ -81,7 +81,7 @@ export default function Home() {
           },
           { transform: "translate(0, 0) scale(1)" },
         ],
-        { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+        { duration: 900, easing: "cubic-bezier(0.42, 0, 0.58, 1)" }
       );
     });
   }, [notes]);
@@ -202,7 +202,7 @@ export default function Home() {
 
       if (moveDraggedNoteOver(targetNoteId)) {
         movedTargetIdRef.current = targetNoteId;
-        nextMoveAllowedAtRef.current = Date.now() + 1000;
+        nextMoveAllowedAtRef.current = Date.now() + 100;
       }
     }, delay);
   };
@@ -446,16 +446,24 @@ export default function Home() {
                       updateNotes(previousNotes);
                     }
                   }}
-                  className={`relative bg-white/20 rounded-xl shadow p-4 border border-white/30 transition-[transform,background-color,border-color,box-shadow] duration-300 ease-out ${
+                  className={`group relative isolate overflow-hidden rounded-xl border border-white/30 bg-white/10 p-4 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_30px_rgba(10,20,40,0.16)] transition-all duration-500 ease-in-out ${
                     savingOrder ? "cursor-default" : "cursor-grab active:cursor-grabbing"
                   } ${
                     draggingNoteId === note.id
                       ? "scale-[0.98] border-dashed border-green-300 bg-green-400/10 shadow-inner"
-                      : ""
+                      : "hover:z-10 hover:-translate-y-1 hover:scale-[1.015] hover:border-white/50 hover:bg-white/20 hover:shadow-[0_18px_42px_rgba(10,20,40,0.24)]"
                   }`}
                   title="Drag to reorder"
                 >
-                  <div className={draggingNoteId === note.id ? "invisible" : undefined}>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-0 rounded-xl bg-gradient-to-br from-white/30 via-white/5 to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-100"
+                  />
+                  <div
+                    className={`relative z-10 ${
+                      draggingNoteId === note.id ? "invisible" : ""
+                    }`}
+                  >
                     <div className="font-bold text-lg mb-2">{note.title}</div>
                     <div className="mb-2 text-sm whitespace-pre-wrap">{note.content}</div>
                     <div className="flex gap-2">
@@ -473,7 +481,7 @@ export default function Home() {
                   {draggingNoteId === note.id && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border-2 border-dashed border-green-300 bg-green-400/10 text-sm text-green-100 animate-pulse motion-reduce:animate-none"
+                      className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-green-200/80 bg-white/10 backdrop-blur-xl backdrop-saturate-150 animate-pulse motion-reduce:animate-none"
                     />
                   )}
                 </div>
