@@ -17,6 +17,9 @@ export default function Home() {
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [loadingFriends, setLoadingFriends] = useState(false);
   const [sharingInProgress, setSharingInProgress] = useState(false);
+  const [draggingNoteId, setDraggingNoteId] = useState<number | null>(null);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
 
   useEffect(() => {
     // Check if user is authenticated
@@ -84,6 +87,45 @@ export default function Home() {
     } catch (err) {
       console.error("Delete failed", err);
       alert("Failed to delete note.");
+    }
+  };
+
+  const handleNoteDrop = async (
+    event: React.DragEvent<HTMLDivElement>,
+    targetNoteId: number
+  ) => {
+    event.preventDefault();
+    const sourceNoteId = Number(event.dataTransfer.getData("text/plain")) || draggingNoteId;
+    setDraggingNoteId(null);
+    if (sourceNoteId === null || sourceNoteId === targetNoteId || savingOrder) return;
+
+    const sourceIndex = notes.findIndex((note) => note.id === sourceNoteId);
+    const targetIndex = notes.findIndex((note) => note.id === targetNoteId);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+
+    const previousNotes = notes;
+    const reorderedNotes = [...notes];
+    const [movedNote] = reorderedNotes.splice(sourceIndex, 1);
+    reorderedNotes.splice(targetIndex, 0, movedNote);
+    setNotes(reorderedNotes);
+    setSavingOrder(true);
+    setOrderError(null);
+
+    try {
+      await axios.put(
+        "/api/notes/reorder",
+        { noteIds: reorderedNotes.map((note) => note.id) },
+        { headers: getAuthHeaders() }
+      );
+    } catch (err: any) {
+      setNotes(previousNotes);
+      setOrderError(
+        err?.response?.data?.error ||
+          err?.response?.data?.message ||
+          "Failed to save note order."
+      );
+    } finally {
+      setSavingOrder(false);
     }
   };
 
@@ -192,11 +234,37 @@ export default function Home() {
             </div>
           </div>
 
+          {orderError && (
+            <p role="alert" className="mb-3 text-sm text-red-600">
+              {orderError}
+            </p>
+          )}
+          {savingOrder && (
+            <p role="status" className="mb-3 text-sm text-gray-300">
+              Saving note order...
+            </p>
+          )}
+
           <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-2xl border border-white/30 p-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {notes.length === 0 && <div className="text-gray-400">No notes found.</div>}
               {notes.map((note) => (
-                <div key={note.id} className="bg-white/20 rounded-xl shadow p-4 border border-white/30">
+                <div
+                  key={note.id}
+                  draggable={!savingOrder}
+                  onDragStart={(event) => {
+                    setDraggingNoteId(note.id);
+                    event.dataTransfer.setData("text/plain", String(note.id));
+                    event.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => void handleNoteDrop(event, note.id)}
+                  onDragEnd={() => setDraggingNoteId(null)}
+                  className={`bg-white/20 rounded-xl shadow p-4 border border-white/30 ${
+                    savingOrder ? "cursor-default" : "cursor-grab active:cursor-grabbing"
+                  }`}
+                  title="Drag to reorder"
+                >
                   <div className="font-bold text-lg mb-2">{note.title}</div>
                   <div className="mb-2 text-sm whitespace-pre-wrap">{note.content}</div>
                   <div className="flex gap-2">
