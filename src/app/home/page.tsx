@@ -414,7 +414,6 @@ export default function Home() {
                       margin: "0",
                       pointerEvents: "none",
                       zIndex: "9999",
-                      transform: "none",
                     });
                     document.body.appendChild(preview);
                     event.dataTransfer.setDragImage(
@@ -460,10 +459,18 @@ export default function Home() {
                       "--glass-y",
                       `${event.clientY - bounds.top}px`
                     );
+                    const tiltX =
+                      ((event.clientX - bounds.left) / bounds.width - 0.5) * 4;
+                    const tiltY =
+                      ((event.clientY - bounds.top) / bounds.height - 0.5) * -4;
+                    event.currentTarget.style.setProperty("--tilt-x", `${tiltX}deg`);
+                    event.currentTarget.style.setProperty("--tilt-y", `${tiltY}deg`);
                   }}
                   onPointerLeave={(event) => {
                     event.currentTarget.style.setProperty("--glass-x", "50%");
                     event.currentTarget.style.setProperty("--glass-y", "0%");
+                    event.currentTarget.style.setProperty("--tilt-x", "0deg");
+                    event.currentTarget.style.setProperty("--tilt-y", "0deg");
                   }}
                   title="Drag to reorder"
                 >
