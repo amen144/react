@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useMusicPlayer } from "../music-player";
@@ -20,6 +20,46 @@ export default function Home() {
   const [draggingNoteId, setDraggingNoteId] = useState<number | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
+  const noteCardRefs = useRef(new Map<number, HTMLDivElement>());
+  const previousNoteRects = useRef<Map<number, DOMRect> | null>(null);
+
+  const captureNotePositions = () => {
+    const rects = new Map<number, DOMRect>();
+    noteCardRefs.current.forEach((element, noteId) => {
+      rects.set(noteId, element.getBoundingClientRect());
+    });
+    previousNoteRects.current = rects;
+  };
+
+  useLayoutEffect(() => {
+    const oldRects = previousNoteRects.current;
+    if (!oldRects) return;
+    previousNoteRects.current = null;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    noteCardRefs.current.forEach((element, noteId) => {
+      const oldRect = oldRects.get(noteId);
+      if (!oldRect) return;
+
+      const newRect = element.getBoundingClientRect();
+      const x = oldRect.left - newRect.left;
+      const y = oldRect.top - newRect.top;
+      if (!x && !y) return;
+
+      element.animate(
+        [
+          { transform: `translate(${x}px, ${y}px) scale(0.985)` },
+          {
+            transform: `translate(${-x * 0.025}px, ${-y * 0.025}px) scale(1.01)`,
+            offset: 0.82,
+          },
+          { transform: "translate(0, 0) scale(1)" },
+        ],
+        { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+      );
+    });
+  }, [notes]);
 
   useEffect(() => {
     // Check if user is authenticated
@@ -107,6 +147,7 @@ export default function Home() {
     const reorderedNotes = [...notes];
     const [movedNote] = reorderedNotes.splice(sourceIndex, 1);
     reorderedNotes.splice(targetIndex, 0, movedNote);
+    captureNotePositions();
     setNotes(reorderedNotes);
     setSavingOrder(true);
     setOrderError(null);
@@ -118,6 +159,7 @@ export default function Home() {
         { headers: getAuthHeaders() }
       );
     } catch (err: any) {
+      captureNotePositions();
       setNotes(previousNotes);
       setOrderError(
         err?.response?.data?.error ||
@@ -251,6 +293,10 @@ export default function Home() {
               {notes.map((note) => (
                 <div
                   key={note.id}
+                  ref={(element) => {
+                    if (element) noteCardRefs.current.set(note.id, element);
+                    else noteCardRefs.current.delete(note.id);
+                  }}
                   draggable={!savingOrder}
                   onDragStart={(event) => {
                     setDraggingNoteId(note.id);
