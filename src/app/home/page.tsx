@@ -20,6 +20,12 @@ export default function Home() {
   const [draggingNoteId, setDraggingNoteId] = useState<number | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
+<<<<<<< HEAD
+=======
+  const notesRef = useRef<any[]>([]);
+  const draggedNoteIdRef = useRef<number | null>(null);
+  const dragStartOrderRef = useRef<any[] | null>(null);
+>>>>>>> parent of c9c5eb7 (Update page.tsx)
   const noteCardRefs = useRef(new Map<number, HTMLDivElement>());
   const previousNoteRects = useRef<Map<number, DOMRect> | null>(null);
 
@@ -130,12 +136,43 @@ export default function Home() {
     }
   };
 
+<<<<<<< HEAD
   const handleNoteDrop = async (
     event: React.DragEvent<HTMLDivElement>,
     targetNoteId: number
   ) => {
     event.preventDefault();
     const sourceNoteId = Number(event.dataTransfer.getData("text/plain")) || draggingNoteId;
+=======
+  const handleNoteDragOver = (
+    event: React.DragEvent<HTMLDivElement>,
+    targetNoteId: number
+  ) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    const sourceNoteId = draggedNoteIdRef.current;
+    if (sourceNoteId === null || sourceNoteId === targetNoteId || savingOrder) return;
+
+    const currentNotes = notesRef.current;
+    const sourceIndex = currentNotes.findIndex((note) => note.id === sourceNoteId);
+    const targetIndex = currentNotes.findIndex((note) => note.id === targetNoteId);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+
+    const reorderedNotes = [...currentNotes];
+    const [movedNote] = reorderedNotes.splice(sourceIndex, 1);
+    reorderedNotes.splice(targetIndex, 0, movedNote);
+    captureNotePositions();
+    updateNotes(reorderedNotes);
+  };
+
+  const handleNoteDrop = async (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const sourceNoteId = draggedNoteIdRef.current;
+    const previousNotes = dragStartOrderRef.current;
+    const reorderedNotes = notesRef.current;
+    draggedNoteIdRef.current = null;
+    dragStartOrderRef.current = null;
+>>>>>>> parent of c9c5eb7 (Update page.tsx)
     setDraggingNoteId(null);
     if (sourceNoteId === null || sourceNoteId === targetNoteId || savingOrder) return;
 
@@ -325,6 +362,9 @@ export default function Home() {
                     event.dataTransfer.effectAllowed = "move";
                   }}
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> parent of c9c5eb7 (Update page.tsx)
                   onDragOver={(event) => handleNoteDragOver(event, note.id)}
                   onDrop={(event) => void handleNoteDrop(event)}
                   onDragEnd={() => {
