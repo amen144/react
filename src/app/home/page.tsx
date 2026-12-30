@@ -306,24 +306,38 @@ export default function Home() {
                   onDragOver={(event) => event.preventDefault()}
                   onDrop={(event) => void handleNoteDrop(event, note.id)}
                   onDragEnd={() => setDraggingNoteId(null)}
-                  className={`bg-white/20 rounded-xl shadow p-4 border border-white/30 ${
+                  className={`relative bg-white/20 rounded-xl shadow p-4 border border-white/30 transition-[transform,background-color,border-color,box-shadow] duration-300 ease-out ${
                     savingOrder ? "cursor-default" : "cursor-grab active:cursor-grabbing"
+                  } ${
+                    draggingNoteId === note.id
+                      ? "scale-[0.98] border-dashed border-green-300 bg-green-400/10 shadow-inner"
+                      : ""
                   }`}
                   title="Drag to reorder"
                 >
-                  <div className="font-bold text-lg mb-2">{note.title}</div>
-                  <div className="mb-2 text-sm whitespace-pre-wrap">{note.content}</div>
-                  <div className="flex gap-2">
-                    <button className="bg-green-800 hover:bg-green-700 text-white px-2 py-1 rounded" onClick={() => handleEdit(note)}>
-                      Edit
-                    </button>
-                    <button className="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded" onClick={() => handleDelete(note.id)}>
-                      Delete
-                    </button>
-                    <button className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded" onClick={() => openShareModal(note.id)}>
-                      Share
-                    </button>
+                  <div className={draggingNoteId === note.id ? "invisible" : undefined}>
+                    <div className="font-bold text-lg mb-2">{note.title}</div>
+                    <div className="mb-2 text-sm whitespace-pre-wrap">{note.content}</div>
+                    <div className="flex gap-2">
+                      <button className="bg-green-800 hover:bg-green-700 text-white px-2 py-1 rounded" onClick={() => handleEdit(note)}>
+                        Edit
+                      </button>
+                      <button className="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded" onClick={() => handleDelete(note.id)}>
+                        Delete
+                      </button>
+                      <button className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded" onClick={() => openShareModal(note.id)}>
+                        Share
+                      </button>
+                    </div>
                   </div>
+                  {draggingNoteId === note.id && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border-2 border-dashed border-green-300 bg-green-400/10 text-sm text-green-100 animate-pulse motion-reduce:animate-none"
+                    >
+                      Drop position
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
