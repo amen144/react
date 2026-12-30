@@ -81,7 +81,7 @@ export default function Home() {
           },
           { transform: "translate(0, 0) scale(1)" },
         ],
-        { duration: 900, easing: "cubic-bezier(0.42, 0, 0.58, 1)" }
+        { duration: 600, easing: "cubic-bezier(0.42, 0, 0.58, 1)" }
       );
     });
   }, [notes]);
@@ -202,7 +202,7 @@ export default function Home() {
 
       if (moveDraggedNoteOver(targetNoteId)) {
         movedTargetIdRef.current = targetNoteId;
-        nextMoveAllowedAtRef.current = Date.now() + 100;
+        nextMoveAllowedAtRef.current = Date.now() + 1000;
       }
     }, delay);
   };
@@ -446,19 +446,27 @@ export default function Home() {
                       updateNotes(previousNotes);
                     }
                   }}
-                  className={`group relative isolate overflow-hidden rounded-xl border border-white/30 bg-white/10 p-4 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_30px_rgba(10,20,40,0.16)] transition-all duration-500 ease-in-out ${
+                  className={`liquid-glass-note p-4 ${
                     savingOrder ? "cursor-default" : "cursor-grab active:cursor-grabbing"
-                  } ${
-                    draggingNoteId === note.id
-                      ? "scale-[0.98] border-dashed border-green-300 bg-green-400/10 shadow-inner"
-                      : "hover:z-10 hover:-translate-y-1 hover:scale-[1.015] hover:border-white/50 hover:bg-white/20 hover:shadow-[0_18px_42px_rgba(10,20,40,0.24)]"
                   }`}
+                  data-dragging={draggingNoteId === note.id}
+                  onPointerMove={(event) => {
+                    const bounds = event.currentTarget.getBoundingClientRect();
+                    event.currentTarget.style.setProperty(
+                      "--glass-x",
+                      `${event.clientX - bounds.left}px`
+                    );
+                    event.currentTarget.style.setProperty(
+                      "--glass-y",
+                      `${event.clientY - bounds.top}px`
+                    );
+                  }}
+                  onPointerLeave={(event) => {
+                    event.currentTarget.style.setProperty("--glass-x", "50%");
+                    event.currentTarget.style.setProperty("--glass-y", "0%");
+                  }}
                   title="Drag to reorder"
                 >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 z-0 rounded-xl bg-gradient-to-br from-white/30 via-white/5 to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-100"
-                  />
                   <div
                     className={`relative z-10 ${
                       draggingNoteId === note.id ? "invisible" : ""
