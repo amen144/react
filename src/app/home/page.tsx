@@ -20,20 +20,20 @@ export default function Home() {
   const [draggingNoteId, setDraggingNoteId] = useState<number | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
-<<<<<<< HEAD
-=======
   const notesRef = useRef<any[]>([]);
   const draggedNoteIdRef = useRef<number | null>(null);
   const dragStartOrderRef = useRef<any[] | null>(null);
-<<<<<<< HEAD
-<<<<<<< HEAD
->>>>>>> parent of c9c5eb7 (Update page.tsx)
-=======
->>>>>>> parent of c9c5eb7 (Update page.tsx)
-=======
->>>>>>> parent of c9c5eb7 (Update page.tsx)
   const noteCardRefs = useRef(new Map<number, HTMLDivElement>());
   const previousNoteRects = useRef<Map<number, DOMRect> | null>(null);
+
+  const updateNotes = (nextNotes: any[]) => {
+    notesRef.current = nextNotes;
+    setNotes(nextNotes);
+  };
+
+  const hasSameOrder = (first: any[], second: any[]) =>
+    first.length === second.length &&
+    first.every((note, index) => note.id === second[index]?.id);
 
   const captureNotePositions = () => {
     const rects = new Map<number, DOMRect>();
@@ -68,7 +68,7 @@ export default function Home() {
           },
           { transform: "translate(0, 0) scale(1)" },
         ],
-        { duration: 500, easing: "cubic-bezier(0.42, 0, 0.58, 1)" }
+        { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
       );
     });
   }, [notes]);
@@ -102,7 +102,7 @@ export default function Home() {
   const fetchNotes = async (storedID: string) => {
     try {
       const res = await axios.get(`/api/notes/user/${storedID}`, { headers: getAuthHeaders() });
-      setNotes(res.data || []);
+      updateNotes(res.data || []);
     } catch (err) {
       console.error("Failed to fetch notes", err);
     }
@@ -135,27 +135,13 @@ export default function Home() {
     if (!window.confirm("Are you sure you want to delete this note?")) return;
     try {
       await axios.delete(`/api/notes/${noteId}`, { headers: getAuthHeaders() });
-      setNotes((s) => s.filter((note) => note.id !== noteId));
+      updateNotes(notesRef.current.filter((note) => note.id !== noteId));
     } catch (err) {
       console.error("Delete failed", err);
       alert("Failed to delete note.");
     }
   };
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-  const handleNoteDrop = async (
-    event: React.DragEvent<HTMLDivElement>,
-    targetNoteId: number
-  ) => {
-    event.preventDefault();
-    const sourceNoteId = Number(event.dataTransfer.getData("text/plain")) || draggingNoteId;
-=======
-=======
->>>>>>> parent of c9c5eb7 (Update page.tsx)
-=======
->>>>>>> parent of c9c5eb7 (Update page.tsx)
   const handleNoteDragOver = (
     event: React.DragEvent<HTMLDivElement>,
     targetNoteId: number
@@ -184,20 +170,16 @@ export default function Home() {
     const reorderedNotes = notesRef.current;
     draggedNoteIdRef.current = null;
     dragStartOrderRef.current = null;
->>>>>>> parent of c9c5eb7 (Update page.tsx)
     setDraggingNoteId(null);
-    if (sourceNoteId === null || sourceNoteId === targetNoteId || savingOrder) return;
 
-    const sourceIndex = notes.findIndex((note) => note.id === sourceNoteId);
-    const targetIndex = notes.findIndex((note) => note.id === targetNoteId);
-    if (sourceIndex < 0 || targetIndex < 0) return;
+    if (
+      sourceNoteId === null ||
+      !previousNotes ||
+      hasSameOrder(previousNotes, reorderedNotes)
+    ) {
+      return;
+    }
 
-    const previousNotes = notes;
-    const reorderedNotes = [...notes];
-    const [movedNote] = reorderedNotes.splice(sourceIndex, 1);
-    reorderedNotes.splice(targetIndex, 0, movedNote);
-    captureNotePositions();
-    setNotes(reorderedNotes);
     setSavingOrder(true);
     setOrderError(null);
 
@@ -209,7 +191,7 @@ export default function Home() {
       );
     } catch (err: any) {
       captureNotePositions();
-      setNotes(previousNotes);
+      updateNotes(previousNotes);
       setOrderError(
         err?.response?.data?.error ||
           err?.response?.data?.message ||
@@ -350,6 +332,8 @@ export default function Home() {
                   onDragStart={(event) => {
                     const card = event.currentTarget;
                     const bounds = card.getBoundingClientRect();
+                    draggedNoteIdRef.current = note.id;
+                    dragStartOrderRef.current = notesRef.current;
                     const preview = card.cloneNode(true) as HTMLDivElement;
                     preview.setAttribute("aria-hidden", "true");
                     Object.assign(preview.style, {
@@ -361,6 +345,7 @@ export default function Home() {
                       margin: "0",
                       pointerEvents: "none",
                       zIndex: "9999",
+                      transform: "none",
                     });
                     document.body.appendChild(preview);
                     event.dataTransfer.setDragImage(
@@ -373,16 +358,6 @@ export default function Home() {
                     event.dataTransfer.setData("text/plain", String(note.id));
                     event.dataTransfer.effectAllowed = "move";
                   }}
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> parent of c9c5eb7 (Update page.tsx)
-=======
->>>>>>> parent of c9c5eb7 (Update page.tsx)
-=======
->>>>>>> parent of c9c5eb7 (Update page.tsx)
                   onDragOver={(event) => handleNoteDragOver(event, note.id)}
                   onDrop={(event) => void handleNoteDrop(event)}
                   onDragEnd={() => {
@@ -396,46 +371,16 @@ export default function Home() {
                       updateNotes(previousNotes);
                     }
                   }}
-                  className={`liquid-glass-note p-4 ${
-=======
-                  onDragOver={(event) => event.preventDefault()}
-                  onDrop={(event) => void handleNoteDrop(event, note.id)}
-                  onDragEnd={() => setDraggingNoteId(null)}
                   className={`relative bg-white/20 rounded-xl shadow p-4 border border-white/30 transition-[transform,background-color,border-color,box-shadow] duration-300 ease-out ${
->>>>>>> parent of 27fb611 (Update page.tsx)
                     savingOrder ? "cursor-default" : "cursor-grab active:cursor-grabbing"
+                  } ${
+                    draggingNoteId === note.id
+                      ? "scale-[0.98] border-dashed border-green-300 bg-green-400/10 shadow-inner"
+                      : ""
                   }`}
-                  data-dragging={draggingNoteId === note.id}
-                  onPointerMove={(event) => {
-                    const bounds = event.currentTarget.getBoundingClientRect();
-                    event.currentTarget.style.setProperty(
-                      "--glass-x",
-                      `${event.clientX - bounds.left}px`
-                    );
-                    event.currentTarget.style.setProperty(
-                      "--glass-y",
-                      `${event.clientY - bounds.top}px`
-                    );
-                    const tiltX =
-                      ((event.clientX - bounds.left) / bounds.width - 0.5) * 4;
-                    const tiltY =
-                      ((event.clientY - bounds.top) / bounds.height - 0.5) * -4;
-                    event.currentTarget.style.setProperty("--tilt-x", `${tiltX}deg`);
-                    event.currentTarget.style.setProperty("--tilt-y", `${tiltY}deg`);
-                  }}
-                  onPointerLeave={(event) => {
-                    event.currentTarget.style.setProperty("--glass-x", "50%");
-                    event.currentTarget.style.setProperty("--glass-y", "0%");
-                    event.currentTarget.style.setProperty("--tilt-x", "0deg");
-                    event.currentTarget.style.setProperty("--tilt-y", "0deg");
-                  }}
                   title="Drag to reorder"
                 >
-                  <div
-                    className={`relative z-10 ${
-                      draggingNoteId === note.id ? "invisible" : ""
-                    }`}
-                  >
+                  <div className={draggingNoteId === note.id ? "invisible" : undefined}>
                     <div className="font-bold text-lg mb-2">{note.title}</div>
                     <div className="mb-2 text-sm whitespace-pre-wrap">{note.content}</div>
                     <div className="flex gap-2">
@@ -453,7 +398,7 @@ export default function Home() {
                   {draggingNoteId === note.id && (
                     <div
                       aria-hidden="true"
-                      className="liquid-glass-placeholder pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-green-200/80 bg-white/10 backdrop-blur-xl backdrop-saturate-150"
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border-2 border-dashed border-green-300 bg-green-400/10 text-sm text-green-100 animate-pulse motion-reduce:animate-none"
                     />
                   )}
                 </div>
