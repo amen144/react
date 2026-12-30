@@ -299,6 +299,13 @@ export default function Home() {
                   }}
                   draggable={!savingOrder}
                   onDragStart={(event) => {
+                    const card = event.currentTarget;
+                    const bounds = card.getBoundingClientRect();
+                    event.dataTransfer.setDragImage(
+                      card,
+                      event.clientX - bounds.left,
+                      event.clientY - bounds.top
+                    );
                     setDraggingNoteId(note.id);
                     event.dataTransfer.setData("text/plain", String(note.id));
                     event.dataTransfer.effectAllowed = "move";
