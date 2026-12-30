@@ -20,8 +20,20 @@ export default function Home() {
   const [draggingNoteId, setDraggingNoteId] = useState<number | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
+  const notesRef = useRef<any[]>([]);
+  const draggedNoteIdRef = useRef<number | null>(null);
+  const dragStartOrderRef = useRef<any[] | null>(null);
   const noteCardRefs = useRef(new Map<number, HTMLDivElement>());
   const previousNoteRects = useRef<Map<number, DOMRect> | null>(null);
+
+  const updateNotes = (nextNotes: any[]) => {
+    notesRef.current = nextNotes;
+    setNotes(nextNotes);
+  };
+
+  const hasSameOrder = (first: any[], second: any[]) =>
+    first.length === second.length &&
+    first.every((note, index) => note.id === second[index]?.id);
 
   const captureNotePositions = () => {
     const rects = new Map<number, DOMRect>();
@@ -90,7 +102,7 @@ export default function Home() {
   const fetchNotes = async (storedID: string) => {
     try {
       const res = await axios.get(`/api/notes/user/${storedID}`, { headers: getAuthHeaders() });
-      setNotes(res.data || []);
+      updateNotes(res.data || []);
     } catch (err) {
       console.error("Failed to fetch notes", err);
     }
@@ -123,32 +135,51 @@ export default function Home() {
     if (!window.confirm("Are you sure you want to delete this note?")) return;
     try {
       await axios.delete(`/api/notes/${noteId}`, { headers: getAuthHeaders() });
-      setNotes((s) => s.filter((note) => note.id !== noteId));
+      updateNotes(notesRef.current.filter((note) => note.id !== noteId));
     } catch (err) {
       console.error("Delete failed", err);
       alert("Failed to delete note.");
     }
   };
 
-  const handleNoteDrop = async (
+  const handleNoteDragOver = (
     event: React.DragEvent<HTMLDivElement>,
     targetNoteId: number
   ) => {
     event.preventDefault();
-    const sourceNoteId = Number(event.dataTransfer.getData("text/plain")) || draggingNoteId;
-    setDraggingNoteId(null);
+    event.dataTransfer.dropEffect = "move";
+    const sourceNoteId = draggedNoteIdRef.current;
     if (sourceNoteId === null || sourceNoteId === targetNoteId || savingOrder) return;
 
-    const sourceIndex = notes.findIndex((note) => note.id === sourceNoteId);
-    const targetIndex = notes.findIndex((note) => note.id === targetNoteId);
+    const currentNotes = notesRef.current;
+    const sourceIndex = currentNotes.findIndex((note) => note.id === sourceNoteId);
+    const targetIndex = currentNotes.findIndex((note) => note.id === targetNoteId);
     if (sourceIndex < 0 || targetIndex < 0) return;
 
-    const previousNotes = notes;
-    const reorderedNotes = [...notes];
+    const reorderedNotes = [...currentNotes];
     const [movedNote] = reorderedNotes.splice(sourceIndex, 1);
     reorderedNotes.splice(targetIndex, 0, movedNote);
     captureNotePositions();
-    setNotes(reorderedNotes);
+    updateNotes(reorderedNotes);
+  };
+
+  const handleNoteDrop = async (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const sourceNoteId = draggedNoteIdRef.current;
+    const previousNotes = dragStartOrderRef.current;
+    const reorderedNotes = notesRef.current;
+    draggedNoteIdRef.current = null;
+    dragStartOrderRef.current = null;
+    setDraggingNoteId(null);
+
+    if (
+      sourceNoteId === null ||
+      !previousNotes ||
+      hasSameOrder(previousNotes, reorderedNotes)
+    ) {
+      return;
+    }
+
     setSavingOrder(true);
     setOrderError(null);
 
@@ -160,7 +191,7 @@ export default function Home() {
       );
     } catch (err: any) {
       captureNotePositions();
-      setNotes(previousNotes);
+      updateNotes(previousNotes);
       setOrderError(
         err?.response?.data?.error ||
           err?.response?.data?.message ||
@@ -301,6 +332,8 @@ export default function Home() {
                   onDragStart={(event) => {
                     const card = event.currentTarget;
                     const bounds = card.getBoundingClientRect();
+                    draggedNoteIdRef.current = note.id;
+                    dragStartOrderRef.current = notesRef.current;
                     const preview = card.cloneNode(true) as HTMLDivElement;
                     preview.setAttribute("aria-hidden", "true");
                     Object.assign(preview.style, {
@@ -325,9 +358,19 @@ export default function Home() {
                     event.dataTransfer.setData("text/plain", String(note.id));
                     event.dataTransfer.effectAllowed = "move";
                   }}
-                  onDragOver={(event) => event.preventDefault()}
-                  onDrop={(event) => void handleNoteDrop(event, note.id)}
-                  onDragEnd={() => setDraggingNoteId(null)}
+                  onDragOver={(event) => handleNoteDragOver(event, note.id)}
+                  onDrop={(event) => void handleNoteDrop(event)}
+                  onDragEnd={() => {
+                    const previousNotes = dragStartOrderRef.current;
+                    const currentNotes = notesRef.current;
+                    draggedNoteIdRef.current = null;
+                    dragStartOrderRef.current = null;
+                    setDraggingNoteId(null);
+                    if (previousNotes && !hasSameOrder(previousNotes, currentNotes)) {
+                      captureNotePositions();
+                      updateNotes(previousNotes);
+                    }
+                  }}
                   className={`relative bg-white/20 rounded-xl shadow p-4 border border-white/30 transition-[transform,background-color,border-color,box-shadow] duration-300 ease-out ${
                     savingOrder ? "cursor-default" : "cursor-grab active:cursor-grabbing"
                   } ${
