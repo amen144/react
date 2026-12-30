@@ -23,10 +23,6 @@ export default function Home() {
   const notesRef = useRef<any[]>([]);
   const draggedNoteIdRef = useRef<number | null>(null);
   const dragStartOrderRef = useRef<any[] | null>(null);
-  const hoveredTargetIdRef = useRef<number | null>(null);
-  const movedTargetIdRef = useRef<number | null>(null);
-  const nextMoveAllowedAtRef = useRef(0);
-  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const noteCardRefs = useRef(new Map<number, HTMLDivElement>());
   const previousNoteRects = useRef<Map<number, DOMRect> | null>(null);
 
@@ -45,15 +41,6 @@ export default function Home() {
       rects.set(noteId, element.getBoundingClientRect());
     });
     previousNoteRects.current = rects;
-  };
-
-  const clearHoverTimer = () => {
-    if (hoverTimerRef.current !== null) {
-      clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-    hoveredTargetIdRef.current = null;
-    movedTargetIdRef.current = null;
   };
 
   useLayoutEffect(() => {
@@ -155,85 +142,31 @@ export default function Home() {
     }
   };
 
-  const moveDraggedNoteOver = (targetNoteId: number) => {
+  const handleNoteDragOver = (
+    event: React.DragEvent<HTMLDivElement>,
+    targetNoteId: number
+  ) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
     const sourceNoteId = draggedNoteIdRef.current;
-    if (sourceNoteId === null || sourceNoteId === targetNoteId) return false;
+    if (sourceNoteId === null || sourceNoteId === targetNoteId || savingOrder) return;
 
     const currentNotes = notesRef.current;
     const sourceIndex = currentNotes.findIndex((note) => note.id === sourceNoteId);
     const targetIndex = currentNotes.findIndex((note) => note.id === targetNoteId);
-    if (sourceIndex < 0 || targetIndex < 0) return false;
+    if (sourceIndex < 0 || targetIndex < 0) return;
 
     const reorderedNotes = [...currentNotes];
     const [movedNote] = reorderedNotes.splice(sourceIndex, 1);
     reorderedNotes.splice(targetIndex, 0, movedNote);
     captureNotePositions();
     updateNotes(reorderedNotes);
-    return true;
   };
 
-  const handleNoteDragEnter = (
-    event: React.DragEvent<HTMLDivElement>,
-    targetNoteId: number
-  ) => {
-    event.preventDefault();
-    if (
-      event.relatedTarget instanceof Node &&
-      event.currentTarget.contains(event.relatedTarget)
-    ) {
-      return;
-    }
-
-    const sourceNoteId = draggedNoteIdRef.current;
-    if (sourceNoteId === null || sourceNoteId === targetNoteId || savingOrder) return;
-    if (hoveredTargetIdRef.current === targetNoteId) return;
-
-    clearHoverTimer();
-    hoveredTargetIdRef.current = targetNoteId;
-    const delay = Math.max(0, nextMoveAllowedAtRef.current - Date.now());
-    hoverTimerRef.current = setTimeout(() => {
-      hoverTimerRef.current = null;
-      if (
-        hoveredTargetIdRef.current !== targetNoteId ||
-        draggedNoteIdRef.current === null
-      ) {
-        return;
-      }
-
-      if (moveDraggedNoteOver(targetNoteId)) {
-        movedTargetIdRef.current = targetNoteId;
-        nextMoveAllowedAtRef.current = Date.now() + 1000;
-      }
-    }, delay);
-  };
-
-  const handleNoteDragLeave = (
-    event: React.DragEvent<HTMLDivElement>,
-    targetNoteId: number
-  ) => {
-    if (
-      event.relatedTarget instanceof Node &&
-      event.currentTarget.contains(event.relatedTarget)
-    ) {
-      return;
-    }
-    if (hoveredTargetIdRef.current === targetNoteId) clearHoverTimer();
-  };
-
-  const handleNoteDrop = async (
-    event: React.DragEvent<HTMLDivElement>,
-    targetNoteId: number
-  ) => {
+  const handleNoteDrop = async (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     const sourceNoteId = draggedNoteIdRef.current;
     const previousNotes = dragStartOrderRef.current;
-    if (
-      hoveredTargetIdRef.current === targetNoteId &&
-      movedTargetIdRef.current !== targetNoteId
-    ) {
-      moveDraggedNoteOver(targetNoteId);
-    }
-    clearHoverTimer();
     const reorderedNotes = notesRef.current;
     draggedNoteIdRef.current = null;
     dragStartOrderRef.current = null;
@@ -397,8 +330,6 @@ export default function Home() {
                   }}
                   draggable={!savingOrder}
                   onDragStart={(event) => {
-                    clearHoverTimer();
-                    nextMoveAllowedAtRef.current = 0;
                     const card = event.currentTarget;
                     const bounds = card.getBoundingClientRect();
                     draggedNoteIdRef.current = note.id;
@@ -426,17 +357,11 @@ export default function Home() {
                     event.dataTransfer.setData("text/plain", String(note.id));
                     event.dataTransfer.effectAllowed = "move";
                   }}
-                  onDragEnter={(event) => handleNoteDragEnter(event, note.id)}
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    event.dataTransfer.dropEffect = "move";
-                  }}
-                  onDragLeave={(event) => handleNoteDragLeave(event, note.id)}
-                  onDrop={(event) => void handleNoteDrop(event, note.id)}
+                  onDragOver={(event) => handleNoteDragOver(event, note.id)}
+                  onDrop={(event) => void handleNoteDrop(event)}
                   onDragEnd={() => {
                     const previousNotes = dragStartOrderRef.current;
                     const currentNotes = notesRef.current;
-                    clearHoverTimer();
                     draggedNoteIdRef.current = null;
                     dragStartOrderRef.current = null;
                     setDraggingNoteId(null);
