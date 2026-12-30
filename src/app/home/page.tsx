@@ -25,6 +25,9 @@ export default function Home() {
   const notesRef = useRef<any[]>([]);
   const draggedNoteIdRef = useRef<number | null>(null);
   const dragStartOrderRef = useRef<any[] | null>(null);
+<<<<<<< HEAD
+>>>>>>> parent of c9c5eb7 (Update page.tsx)
+=======
 >>>>>>> parent of c9c5eb7 (Update page.tsx)
   const noteCardRefs = useRef(new Map<number, HTMLDivElement>());
   const previousNoteRects = useRef<Map<number, DOMRect> | null>(null);
@@ -137,6 +140,7 @@ export default function Home() {
   };
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   const handleNoteDrop = async (
     event: React.DragEvent<HTMLDivElement>,
     targetNoteId: number
@@ -144,6 +148,8 @@ export default function Home() {
     event.preventDefault();
     const sourceNoteId = Number(event.dataTransfer.getData("text/plain")) || draggingNoteId;
 =======
+=======
+>>>>>>> parent of c9c5eb7 (Update page.tsx)
   const handleNoteDragOver = (
     event: React.DragEvent<HTMLDivElement>,
     targetNoteId: number
@@ -363,6 +369,9 @@ export default function Home() {
                   }}
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> parent of c9c5eb7 (Update page.tsx)
 =======
 >>>>>>> parent of c9c5eb7 (Update page.tsx)
                   onDragOver={(event) => handleNoteDragOver(event, note.id)}
